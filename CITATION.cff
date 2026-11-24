@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use ClimaVAR, please cite the paper below."
+title: "ClimaVAR backend"
+type: software
+license: Apache-2.0
+repository-code: "https://github.com/marcosjr06/climavar-backend"
+url: "https://climavar.com"
+authors:
+  - family-names: "de Oliveira Junior"
+    given-names: "Marcos Antonio"
+preferred-citation:
+  type: conference-paper
+  title: "Red Cards for Climate Myths: introducing ClimaVAR, an AI-based Tool for Climate Disinformation Detection"
+  authors:
+    - family-names: "de Oliveira Junior"
+      given-names: "Marcos Antonio"
+    - family-names: "Whiteman"
+      given-names: "Gail"
+    - family-names: "Nugroho"
+      given-names: "Nectarios K."
+    - family-names: "Siwach"
+      given-names: "Ashish"
+    - family-names: "Cavalheiro"
+      given-names: "Gerson G. H."
+  collection-title: "Anais do 53º Seminário Integrado de Software e Hardware (SEMISH)"
+  publisher:
+    name: "Sociedade Brasileira de Computação"
+  year: 2026
+  start: 578
+  end: 589
+  doi: "10.5753/semish.2026.21813"
