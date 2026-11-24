@@ -1,9 +1,9 @@
 cff-version: 1.2.0
 message: "If you use ClimaVAR, please cite the paper below."
-title: "ClimaVAR backend"
+title: "ClimaVAR"
 type: software
 license: Apache-2.0
-repository-code: "https://github.com/marcosjr06/climavar-backend"
+repository-code: "https://github.com/marcosjr06/climavar"
 url: "https://climavar.com"
 authors:
   - family-names: "de Oliveira Junior"
