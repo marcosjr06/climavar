@@ -1,0 +1,6 @@
+DROP POLICY IF EXISTS "anon may insert valid events" ON public.media_check_events;
+DO $pol$
+BEGIN
+  EXECUTE 'CREATE POLICY "anon may insert valid events" ON public.media_check_events FOR INSERT TO anon, authenticated WITH CHECK (event = ANY (ARRAY[''check'',''explanation_opened'',''reverse_search'',''caption_handoff'']) AND char_length(session_id) >= 8 AND char_length(session_id) <= 64 AND (input_mode IS NULL OR input_mode = ANY (ARRAY[''upload'',''direct_link'',''page''])) AND (modality IS NULL OR modality = ANY (ARRAY[''image'',''video'',''audio''])) AND (verdict IS NULL OR verdict = ANY (ARRAY[''authentic'',''uncertain'',''suspect'',''manipulated'',''unavailable''])) AND (prior IS NULL OR prior = ANY (ARRAY[''thought_real'',''suspicious'',''skipped''])) AND (engine IS NULL OR engine = ANY (ARRAY[''google'',''tineye'',''yandex'',''vision''])) AND (score IS NULL OR (score >= 0 AND score <= 1)) AND (latency_ms IS NULL OR (latency_ms >= 0 AND latency_ms <= 600000)) AND (provider IS NULL OR char_length(provider) <= 40) AND (outcome IS NULL OR char_length(outcome) <= 60) AND (note_id IS NULL OR char_length(note_id) <= 60))';
+END
+$pol$;

@@ -1,0 +1,1 @@
+COMMENT ON COLUMN public.user_checks.client_ip IS 'DEPRECATED: raw IPs no longer stored; replaced by ip_hash. Always null.';
