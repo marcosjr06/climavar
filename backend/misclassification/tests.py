@@ -94,17 +94,23 @@ class PipelineTests(SimpleTestCase):
 class ClimateGPTClientTests(SimpleTestCase):
     """The reasoning model can return a truncated final text; it must not be used."""
 
-    def _client(self, content, reasoning):
+    def _client(self, content, reasoning, finish_reason="length"):
         from types import SimpleNamespace
         msg = SimpleNamespace(content=content, reasoning_content=reasoning, model_extra={})
-        resp = SimpleNamespace(choices=[SimpleNamespace(message=msg, finish_reason="length")])
+        resp = SimpleNamespace(choices=[SimpleNamespace(message=msg, finish_reason=finish_reason)])
         c = ClimateGPTClient(api_key="test")
         c.client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=lambda **kw: resp)))
         return c
 
-    def test_full_content_is_used(self):
+    def test_complete_content_is_used(self):
         text = "Sea level rise is driven by thermal expansion and melting land ice."
-        self.assertEqual(self._client(text, "").get_scientific_answer("q"), (text, False))
+        reasoning = "The user asks about sea level rise; I should explain thermal expansion and ice melt in detail."
+        self.assertEqual(self._client(text, reasoning, "stop").get_scientific_answer("q"), (text, False))
+
+    def test_half_sentence_cut_uses_longer_reasoning(self):
+        cut = "The statement is an oversimplification. While wind"
+        reasoning = "Wind power emits no greenhouse gases in operation, but manufacturing, transport and disposal have impacts."
+        self.assertEqual(self._client(cut, reasoning).get_scientific_answer("q"), (reasoning, False))
 
     def test_truncated_content_falls_back_to_reasoning(self):
         reasoning = "Wind turbines emit no greenhouse gases in operation, but their lifecycle does."

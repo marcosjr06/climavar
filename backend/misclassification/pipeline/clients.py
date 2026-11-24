@@ -64,10 +64,12 @@ class ClimateGPTClient:
             message = choice.message
 
             # climategpt4-moe36-int4 is a reasoning model. With a small token
-            # budget the final text can be empty or cut after a few words
-            # (e.g. just "The"), while the scientific explanation is in the
-            # reasoning field. Use the final text only when it is long enough,
-            # otherwise the reasoning text; if neither is usable, fall back.
+            # budget it often spends most tokens reasoning and the final text
+            # is cut short (finish_reason == "length"), e.g. "The" or half a
+            # sentence, while the reasoning text holds the full explanation.
+            # Rules: use the final text when it finished normally; when it was
+            # cut, use whichever of final text and reasoning is longer. Texts
+            # shorter than MIN_ANSWER_CHARS are not usable (backup path).
             extra = getattr(message, "model_extra", None) or {}
             content = (message.content or "").strip()
             reasoning = (
@@ -76,10 +78,13 @@ class ClimateGPTClient:
                 or extra.get("reasoning")
                 or ""
             ).strip()
-            if len(content) >= MIN_ANSWER_CHARS:
-                return content, False
-            if len(reasoning) >= MIN_ANSWER_CHARS:
-                return reasoning, False
+            truncated = choice.finish_reason == "length"
+            if not truncated and len(content) >= MIN_ANSWER_CHARS:
+                answer = content
+            else:
+                answer = max(content, reasoning, key=len)
+            if len(answer) >= MIN_ANSWER_CHARS:
+                return answer, False
             logger.warning(
                 "ClimateGPT answer too short (content=%d chars, reasoning=%d chars, finish_reason=%s)",
                 len(content), len(reasoning), choice.finish_reason,
