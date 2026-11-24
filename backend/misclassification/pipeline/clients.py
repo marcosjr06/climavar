@@ -9,6 +9,7 @@ from .constants import (
     CLIMATEGPT_MAX_TOKENS,
     CLIMATEGPT_MODEL,
     CLIMATEGPT_TIMEOUT_S,
+    MIN_ANSWER_CHARS,
 )
 
 logger = logging.getLogger("climavar")
@@ -40,8 +41,9 @@ class ClimateGPTClient:
     Client for ClimateGPT (Erasmus.AI), the domain-specific climate model.
 
     get_scientific_answer returns (answer, is_backup). is_backup is True when
-    ClimateGPT is unavailable or returns nothing, and the pipeline then
-    switches to the GPT-4o-mini backup path.
+    ClimateGPT is unavailable or returns no usable text (shorter than
+    MIN_ANSWER_CHARS), and the pipeline then switches to the GPT-4o-mini
+    backup path.
     """
 
     def __init__(self, api_key: str):
@@ -61,20 +63,28 @@ class ClimateGPTClient:
             choice = response.choices[0]
             message = choice.message
 
-            # climategpt4-moe36-int4 is a reasoning model: with a small token
-            # budget the scientific text often arrives in "reasoning_content"
-            # and "content" is empty, so both are accepted.
+            # climategpt4-moe36-int4 is a reasoning model. With a small token
+            # budget the final text can be empty or cut after a few words
+            # (e.g. just "The"), while the scientific explanation is in the
+            # reasoning field. Use the final text only when it is long enough,
+            # otherwise the reasoning text; if neither is usable, fall back.
             extra = getattr(message, "model_extra", None) or {}
-            answer = (
-                message.content
-                or getattr(message, "reasoning_content", None)
+            content = (message.content or "").strip()
+            reasoning = (
+                getattr(message, "reasoning_content", None)
                 or extra.get("reasoning_content")
                 or extra.get("reasoning")
+                or ""
+            ).strip()
+            if len(content) >= MIN_ANSWER_CHARS:
+                return content, False
+            if len(reasoning) >= MIN_ANSWER_CHARS:
+                return reasoning, False
+            logger.warning(
+                "ClimateGPT answer too short (content=%d chars, reasoning=%d chars, finish_reason=%s)",
+                len(content), len(reasoning), choice.finish_reason,
             )
-            if not answer or not answer.strip():
-                logger.warning("ClimateGPT empty answer (finish_reason=%s)", choice.finish_reason)
-                return None, True
-            return answer.strip(), False
+            return None, True
 
         except Exception as exc:  # network error, 5xx, timeout, auth
             logger.warning("ClimateGPT unavailable: %s: %s", type(exc).__name__, exc)

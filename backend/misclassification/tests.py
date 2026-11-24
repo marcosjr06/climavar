@@ -14,6 +14,7 @@ from rest_framework.test import APITestCase
 
 from misclassification.models import MisclassificationLog
 from misclassification.pipeline import PipelineRejection, run_check
+from misclassification.pipeline.clients import ClimateGPTClient
 from misclassification.pipeline.language import detect_language_local, is_arabic, is_question
 
 URL = "/api/misclassifications/check-misclassification/"
@@ -88,6 +89,29 @@ class PipelineTests(SimpleTestCase):
         self.assertTrue(is_arabic("التغير المناخي ليس سببه النشاط البشري"))
         self.assertTrue(is_question("Iklim değişikliği gerçek mi"))
         self.assertEqual(detect_language_local("El cambio climático es una mentira inventada"), "spanish")
+
+
+class ClimateGPTClientTests(SimpleTestCase):
+    """The reasoning model can return a truncated final text; it must not be used."""
+
+    def _client(self, content, reasoning):
+        from types import SimpleNamespace
+        msg = SimpleNamespace(content=content, reasoning_content=reasoning, model_extra={})
+        resp = SimpleNamespace(choices=[SimpleNamespace(message=msg, finish_reason="length")])
+        c = ClimateGPTClient(api_key="test")
+        c.client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=lambda **kw: resp)))
+        return c
+
+    def test_full_content_is_used(self):
+        text = "Sea level rise is driven by thermal expansion and melting land ice."
+        self.assertEqual(self._client(text, "").get_scientific_answer("q"), (text, False))
+
+    def test_truncated_content_falls_back_to_reasoning(self):
+        reasoning = "Wind turbines emit no greenhouse gases in operation, but their lifecycle does."
+        self.assertEqual(self._client("The", reasoning).get_scientific_answer("q"), (reasoning, False))
+
+    def test_both_too_short_triggers_backup(self):
+        self.assertEqual(self._client("The", "").get_scientific_answer("q"), (None, True))
 
 
 class EndpointTests(APITestCase):

@@ -27,5 +27,6 @@ CLIMATEGPT_MODEL = "climategpt4-moe36-int4"
 CLIMATEGPT_BASE_URL = "https://models.climategpt.app/v1"
 CLIMATEGPT_MAX_TOKENS = 200
 CLIMATEGPT_TIMEOUT_S = 15
+MIN_ANSWER_CHARS = 40  # shorter ClimateGPT answers are treated as missing
 
 CACHE_TTL_S = 86400  # 24 h

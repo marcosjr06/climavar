@@ -152,7 +152,7 @@ SPECTACULAR_SETTINGS = {
         "Checks climate claims and returns football-style verdicts "
         "(GOAL, YELLOW CARD, RED CARD)."
     ),
-    "VERSION": "4.0.0",
+    "VERSION": "4.0.1",
     "SERVE_INCLUDE_SCHEMA": False,
 }
 
